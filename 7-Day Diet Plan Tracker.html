@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7-Day Diet Plan Tracker</title>
+<meta name="claude:search" content="A 7-day diet plan tracker with Indian meals. Tap meal cards to tick them off and see daily and weekly progress. Sage green checklist design.">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif']},colors:{sage:{50:'#f4f7f5',100:'#e3ebe6',200:'#c6d8cd',300:'#9fbca9',400:'#759a82',500:'#567c64',600:'#42624e',700:'#354f3f'}}}}};
+</script>
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.no-scrollbar{scrollbar-width:none}.no-scrollbar::-webkit-scrollbar{display:none}
+.fill{transition:width .35s}
+</style>
+</head>
+<body class="bg-sage-50 text-slate-800 font-sans min-h-screen antialiased">
+<div class="max-w-3xl mx-auto px-4 py-6 sm:py-10">
+  <header class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="inline-block px-3 py-1 rounded-full bg-sage-100 text-sage-700 text-xs font-semibold mb-2">✓ Weekly Meal Tracker</div>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">7-Day Diet Plan</h1>
+      <p class="text-sm text-slate-500">Tap any meal card to mark it completed. Your progress saves automatically.</p>
+    </div>
+    <div class="flex gap-2">
+      <button id="resetDay" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-sage-700 border border-sage-200">Reset Day</button>
+      <button id="resetAll" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-rose-600 border border-rose-200">Reset All</button>
+    </div>
+  </header>
+
+  <section class="bg-white rounded-2xl p-4 shadow-sm border border-sage-100 mb-6">
+    <div class="flex gap-2">
+      <input id="name" placeholder="Apna naam likhein" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-sage-200 text-sm">
+      <button id="auth" class="px-4 py-2 rounded-xl text-sm font-semibold bg-sage-600 text-white">Login</button>
+    </div>
+    <p id="who" class="text-xs text-slate-500 mt-2"></p>
+  </section>
+
+  <section class="bg-white rounded-2xl p-4 shadow-sm border border-sage-100 mb-6">
+    <div class="flex justify-between mb-3">
+      <h2 class="text-sm font-semibold">Weekly Overview</h2>
+      <span id="weekly" class="text-xs font-semibold text-sage-700 bg-sage-100 px-2.5 py-1 rounded-full"></span>
+    </div>
+    <div id="overview" class="grid grid-cols-7 gap-1"></div>
+  </section>
+
+  <nav id="tabs" class="flex sm:grid sm:grid-cols-7 gap-2 overflow-x-auto no-scrollbar pb-1 mb-6"></nav>
+
+  <section class="bg-white rounded-2xl p-5 shadow-sm border border-sage-100 mb-5">
+    <div class="flex justify-between items-center mb-3">
+      <div>
+        <h2 id="dayTitle" class="text-xl font-bold text-slate-900"></h2>
+        <p id="status" class="text-xs text-slate-500"></p>
+      </div>
+      <span id="percent" class="text-2xl font-bold text-sage-700"></span>
+    </div>
+    <div class="h-3 bg-sage-100 rounded-full overflow-hidden"><div id="bar" class="fill h-full bg-sage-500 rounded-full"></div></div>
+  </section>
+
+  <main id="meals" class="space-y-3"></main>
+  <section class="bg-white rounded-2xl p-5 shadow-sm border border-sage-100 mt-6">
+    <h2 class="font-bold mb-2">📊 Performance</h2>
+    <div id="perf" class="text-sm space-y-2"></div>
+  </section>
+  <section class="bg-white rounded-2xl p-5 shadow-sm border border-sage-100 mt-4">
+    <h2 class="font-bold mb-2">🕒 Login / Logout History</h2>
+    <div id="history" class="text-xs space-y-2 max-h-64 overflow-y-auto"></div>
+  </section>
+  <footer class="mt-8 text-center text-xs text-slate-400">Stay hydrated and consistent. Progress is stored locally in your browser.</footer>
+</div>
+
+<div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
+  <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+    <h3 id="mTitle" class="text-lg font-bold mb-2"></h3>
+    <p id="mMsg" class="text-sm text-slate-600 mb-5"></p>
+    <div class="flex justify-end gap-2">
+      <button id="mCancel" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100">Cancel</button>
+      <button id="mOk" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600">Yes, Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MEALS=['Breakfast','Lunch','Evening Snack','Dinner','Fruit Option'];
+const META=[['🌅','Morning'],['☀️','Afternoon'],['☕','Evening'],['🌙','Night'],['🍎','Anytime']];
+const PLAN={
+Monday:['2 moong dal chilla + curd + 1 fruit','2 chapatis + dal + mixed vegetables + salad','Roasted chana + buttermilk','Paneer bhurji + 1–2 chapatis + vegetables','1 guava OR 1 small apple'],
+Tuesday:['Oats cooked in milk + fruit + a few nuts','Rice (1 bowl) + rajma/chole + salad + curd','Sprouts chaat','Dal + vegetable sabzi + 1–2 chapatis','1 orange OR 1 bowl papaya'],
+Wednesday:['2 eggs OR besan chilla + fruit','2 chapatis + chana dal + bhindi + salad','Fruit','Paneer bhurji + 1–2 chapatis + vegetables','1 small banana OR 1 bowl watermelon'],
+Thursday:['Idli + sambar','Rice (1 bowl) + dal + vegetables + curd','Chana','2 chapatis + soy chunk curry + salad','1 bowl papaya OR 1 sweet lime (mosambi)'],
+Friday:['Egg / chilla','2 chapatis + rajma + vegetables + salad','Buttermilk + fruit','Dal + vegetable sabzi + 1–2 chapatis','1 apple OR 1 bowl seasonal melon'],
+Saturday:['Vegetable poha + plain curd','Rice (1 bowl) + sambar + vegetables','Sprouts or chana','Paneer bhurji + 1–2 chapatis + vegetables','1 guava OR 1 orange'],
+Sunday:['Oats with milk OR 2 eggs OR moong chilla','2 chapatis + dal + seasonal vegetables + salad','Fruit','2 chapatis + soy chunk curry + salad','1 bowl seasonal fruit (e.g., papaya or watermelon)']
+};
+const DAYS=Object.keys(PLAN), KEY='diet_plan_tracker_state_v1';
+const TODAY=DAYS[(new Date().getDay()+6)%7];
+let day=TODAY, state={}, pending=null;
+try{state=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+DAYS.forEach(d=>state[d]=state[d]||{});
+const $=id=>document.getElementById(id);
+const count=d=>MEALS.filter(m=>state[d][m]).length;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+function render(){
+  perf();
+  let total=0;
+  $('overview').innerHTML=DAYS.map(d=>{const n=count(d);total+=n;return `<button data-day="${d}" class="p-1.5 rounded-xl ${d===day?'bg-sage-100 ring-1 ring-sage-400':''}"><span class="block text-[11px] font-semibold">${d.slice(0,3)}</span><span class="block h-1.5 bg-sage-100 rounded-full overflow-hidden my-1.5"><span class="block fill h-full bg-sage-400" style="width:${n*20}%"></span></span><span class="text-[10px] text-slate-500">${n}/5</span></button>`}).join('');
+  $('weekly').textContent=`${total} / 35 meals (${Math.round(total/35*100)}%)`;
+  $('tabs').innerHTML=DAYS.map(d=>`<button data-day="${d}" class="shrink-0 min-w-[74px] sm:min-w-0 py-2.5 px-3 rounded-xl font-semibold text-sm border ${d===day?'bg-sage-600 text-white border-sage-600':'bg-white border-sage-200'}">${d.slice(0,3)}<span class="block text-[10px] font-medium">${d===TODAY?'Today':count(d)*20+'%'}</span></button>`).join('');
+  const n=count(day);
+  $('dayTitle').textContent=day+(day===TODAY?' · Today':'');
+  $('status').textContent=n===5?'All 5 meals completed! Great job.':`${n} of 5 tasks completed`;
+  $('percent').textContent=n*20+'%';
+  $('bar').style.width=n*20+'%';
+  $('meals').innerHTML=MEALS.map((m,i)=>{const done=!!state[day][m];return `<button role="checkbox" aria-checked="${done}" data-meal="${m}" class="w-full text-left flex gap-4 p-4 sm:p-5 rounded-2xl border shadow-sm ${done?'bg-sage-50 border-sage-300':'bg-white border-sage-100'}"><span class="w-6 h-6 shrink-0 rounded-lg border-2 flex items-center justify-center ${done?'bg-sage-600 border-sage-600 text-white':'border-sage-300'}">${done?'✓':''}</span><span class="flex-1 min-w-0"><span class="flex justify-between gap-2 mb-1"><span class="font-bold ${done?'line-through text-sage-700':'text-slate-900'}">${META[i][0]} ${m}</span><span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sage-100 text-sage-700">${done?'Completed':META[i][1]}</span></span><span class="block text-sm ${done?'line-through text-slate-400':'text-slate-600'}">${PLAN[day][i]}</span></span></button>`}).join('');
+}
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-day]'), m=e.target.closest('[data-meal]');
+  if(d){day=d.dataset.day;render()}
+  if(m){const k=m.dataset.meal;state[day][k]=!state[day][k];save();render()}
+});
+function ask(title,msg,fn){$('mTitle').textContent=title;$('mMsg').textContent=msg;pending=fn;$('modal').classList.replace('hidden','flex')}
+function close(){$('modal').classList.replace('flex','hidden');pending=null}
+$('mCancel').onclick=close;
+$('mOk').onclick=()=>{if(pending)pending();save();render();close()};
+$('modal').onclick=e=>{if(e.target===$('modal'))close()};
+$('resetDay').onclick=()=>ask(`Reset ${day}?`,`This will uncheck all 5 meals for ${day}.`,()=>state[day]={});
+$('resetAll').onclick=()=>ask('Reset Entire Week?','This will clear your checked progress across all 7 days.',()=>DAYS.forEach(d=>state[d]={}));
+const LOG='diet_plan_tracker_log_v1';
+let logs=[];
+try{logs=JSON.parse(localStorage.getItem(LOG))||[]}catch(e){}
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const when=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const active=()=>logs[0]&&!logs[0].out?logs[0]:null;
+function perf(){
+  const done=DAYS.reduce((a,d)=>a+count(d),0);
+  const best=DAYS.reduce((a,d)=>count(d)>count(a)?d:a);
+  const pct=Math.round(done/35*100);
+  $('perf').innerHTML=`<p><b>Is hafte: ${pct}%</b> (${done}/35) · ${pct>=80?'Bahut badhiya':pct>=50?'Achha chal raha hai':'Shuruaat ho rahi hai'}</p><p>Best day: <b>${done?best:'—'}</b> · Poore din: <b>${DAYS.filter(d=>count(d)===5).length}/7</b></p>`+MEALS.map(m=>{const n=DAYS.filter(d=>state[d][m]).length;return `<div><div class="flex justify-between text-xs"><span>${m}</span><span>${n}/7</span></div><div class="h-2 bg-sage-100 rounded-full"><div class="h-2 bg-sage-500 rounded-full" style="width:${n/7*100}%"></div></div></div>`}).join('');
+}
+function session(){
+  const s=active();
+  $('auth').textContent=s?'Logout':'Login';
+  $('name').disabled=!!s;
+  if(s)$('name').value=s.name;
+  $('who').textContent=s?`${s.name} · Login: ${when(s.in)}`:'Aap logged out hain.';
+  $('history').innerHTML=logs.map(l=>`<div class="border-b border-sage-100 pb-2"><b>${esc(l.name)}</b><br>Login: ${when(l.in)}<br>Logout: ${l.out?when(l.out)+' ('+Math.round((l.out-l.in)/60000)+' min)':'abhi logged in'}</div>`).join('')||'<p class="text-slate-400">Abhi koi history nahi.</p>';
+}
+$('auth').onclick=()=>{
+  const s=active();
+  if(s)s.out=Date.now();
+  else logs.unshift({name:$('name').value.trim()||'User',in:Date.now()});
+  logs=logs.slice(0,50);
+  try{localStorage.setItem(LOG,JSON.stringify(logs))}catch(e){}
+  session();
+};
+session();
+render();
+</script>
+</body>
+</html>
